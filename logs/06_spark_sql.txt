@@ -1,0 +1,128 @@
+старт 2026-12-08 15:09:03
+
+-- таблицы каталога
+SHOW TABLES IN lake.silver
++---------+---------+-----------+
+|namespace|tableName|isTemporary|
++---------+---------+-----------+
+|   silver|vacancies|      false|
++---------+---------+-----------+
+
+
+-- silver по месяцам публикации
+SELECT pub_month, count(*) AS vacancies, count(salary_net) AS with_salary,
+       percentile(salary_net, 0.5) AS median_net
+FROM lake.silver.vacancies GROUP BY pub_month ORDER BY pub_month
++---------+---------+-----------+----------+
+|pub_month|vacancies|with_salary|median_net|
++---------+---------+-----------+----------+
+|  2023-12|      243|         73|  190000.0|
+|  2024-01|      245|         82|  150000.0|
+|  2024-02|      425|        158|  150000.0|
+|  2024-03|      610|        189|  179220.0|
+|  2024-04|      177|         54|  190000.0|
+|  2024-05|      247|        114|  174000.0|
+|  2024-06|      182|         73|  140000.0|
+|  2024-07|      345|        117|  150000.0|
+|  2024-08|      729|        203|  160000.0|
+|  2024-09|      501|        163|  175000.0|
++---------+---------+-----------+----------+
+
+
+-- партиции silver из метаданных
+SELECT partition, record_count, file_count FROM lake.silver.vacancies.partitions ORDER BY partition
++---------+------------+----------+
+|partition|record_count|file_count|
++---------+------------+----------+
+|{2023-12}|         243|         1|
+|{2024-01}|         245|         1|
+|{2024-02}|         425|         1|
+|{2024-03}|         610|         1|
+|{2024-04}|         177|         1|
+|{2024-05}|         247|         1|
+|{2024-06}|         182|         1|
+|{2024-07}|         345|         1|
+|{2024-08}|         729|         1|
+|{2024-09}|         501|         1|
++---------+------------+----------+
+
+
+-- топ-10 пар в текущей версии витрины
+SELECT stack, vacancies, with_salary, median_salary FROM lake.gold.stacks
+WHERE k = 2 ORDER BY vacancies DESC, stack LIMIT 10
++---------------------+---------+-----------+-------------+
+|                stack|vacancies|with_salary|median_salary|
++---------------------+---------+-----------+-------------+
+|     Android + Kotlin|      760|        250|     190000.0|
+|          Swift + iOS|      538|        146|     172000.0|
+| Android SDK + Kotlin|      503|        160|     180000.0|
+|        Java + Kotlin|      484|        154|     160000.0|
+|Android + Android SDK|      454|        162|     180000.0|
+|       Android + Java|      410|        158|     170000.0|
+|        Android + Git|      368|        177|     140000.0|
+|   Android SDK + Java|      330|        109|     152250.0|
+|         Git + Kotlin|      294|        123|     150000.0|
+|            Git + iOS|      280|        149|     140000.0|
++---------------------+---------+-----------+-------------+
+
+
+-- история снапшотов витрины
+SELECT committed_at, snapshot_id, parent_id, operation FROM lake.gold.stacks.snapshots ORDER BY committed_at
++-----------------------+-------------------+-------------------+---------+
+|           committed_at|        snapshot_id|          parent_id|operation|
++-----------------------+-------------------+-------------------+---------+
+|2026-12-08 15:06:19.294|6699066647106069422|               NULL|   append|
+|2026-12-08 15:06:45.536|8593531406842823479|6699066647106069422|   delete|
+|2026-12-08 15:06:45.694|3024585499398830201|8593531406842823479|   append|
++-----------------------+-------------------+-------------------+---------+
+
+
+-- метки и ветки
+SELECT name, type, snapshot_id FROM lake.gold.stacks.refs
++----+------+-------------------+
+|name|  type|        snapshot_id|
++----+------+-------------------+
+|main|BRANCH|3024585499398830201|
+| hw3|   TAG|6699066647106069422|
++----+------+-------------------+
+
+
+-- сравнение версий: hw3 и текущая
+SELECT o.k,
+       count(*) AS stacks,
+       count(o.median_salary) AS with_median_hw3,
+       count(n.median_salary) AS with_median_now
+FROM lake.gold.stacks VERSION AS OF 'hw3' o
+JOIN lake.gold.stacks n ON o.k = n.k AND o.stack = n.stack
+GROUP BY o.k ORDER BY o.k
++---+------+---------------+---------------+
+|  k|stacks|with_median_hw3|with_median_now|
++---+------+---------------+---------------+
+|  1|  1149|             31|             83|
+|  2| 13049|             70|            323|
+|  3| 63970|             37|            376|
++---+------+---------------+---------------+
+
+
+-- стеки, у которых медиана появилась после снижения порога
+SELECT n.k, n.stack, n.with_salary, n.median_salary
+FROM lake.gold.stacks n
+JOIN lake.gold.stacks VERSION AS OF 'hw3' o ON o.k = n.k AND o.stack = n.stack
+WHERE o.median_salary IS NULL AND n.median_salary IS NOT NULL
+ORDER BY n.with_salary DESC, n.stack LIMIT 10
++---+--------------------------------+-----------+-------------+
+|  k|                           stack|with_salary|median_salary|
++---+--------------------------------+-----------+-------------+
+|  1|                             API|         29|     120000.0|
+|  3|Android + Android SDK + Dagger 2|         29|     180000.0|
+|  3|           Android + Java + REST|         29|     160000.0|
+|  3|     Android + Kotlin + Retrofit|         29|     150000.0|
+|  2|            Android + TypeScript|         29|     156600.0|
+|  2|          Android SDK + Dagger 2|         29|     180000.0|
+|  2|            Android SDK + RxJava|         29|     150000.0|
+|  3|                Git + REST + iOS|         29|     130000.0|
+|  3|          Java + Kotlin + RxJava|         29|     130500.0|
+|  1|                             MVP|         29|     140000.0|
++---+--------------------------------+-----------+-------------+
+
+готово 2026-12-08 15:09:19

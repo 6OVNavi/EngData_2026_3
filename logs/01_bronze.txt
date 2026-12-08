@@ -1,0 +1,7 @@
+старт 2026-12-08 15:05:10 файл /data/it_vacancies_2024.csv
+прочитано строк: 229388 колонок: 23
+таблица bronze.vacancies: file:///work/lakehouse/warehouse/bronze/vacancies/metadata/00001-fd798064-ca6f-47b2-9c2c-d999825eefd6.metadata.json
+схема: source:string, vacancy_id:string, status:string, snapshot_date:string, published_at:string, area:string, employer_id:string, employer_inn:string, employer_ogrn:string, employer_name:string, name:string, role:string, sphere:string, salary_from:string, salary_to:string, currency:string, gross:string, experience:string, schedule:string, employment:string, key_skills:string, description:string, url:string
+строк в таблице: 229388
+файлов данных: 2 формат: parquet
+готово 2026-12-08 15:05:21
