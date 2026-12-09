@@ -19,16 +19,16 @@ services:
     build: .
     image: hw9-app
     command: python 03_decision.py
-    volumes: [".:/work", "../lakehouse:/work/lakehouse"]
+    volumes: [".:/work"]
     depends_on: [kafka]
 
   sink:
     image: hw9-app
     command: python 04_sink.py
-    volumes: [".:/work", "../lakehouse:/work/lakehouse"]
+    volumes: [".:/work"]
     depends_on: [kafka]
 
   app:
     image: hw9-app
-    volumes: [".:/work", "../lakehouse:/work/lakehouse"]
+    volumes: [".:/work"]
     profiles: [tools]
